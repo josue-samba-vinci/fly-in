@@ -56,13 +56,17 @@ class Drone():
                  name: str,
                  actual_hub: Hub,
                  id: int,
-                 path: list[str]
+                 path: list[str],
+                 destination: Hub | None = None,
+                 turns_left: int = 0
                  ) -> None:
 
         self.name = name
         self.actual_hub = actual_hub
         self.id = id
         self.path = path
+        self.destination = destination
+        self.turns_left = turns_left
 
 
 class Map():
@@ -105,6 +109,7 @@ class Graph():
             self.graph[connection.second_hub].append(
                 (connection.first_hub,
                  self.hubs[connection.first_hub].zone.cost()))
+        self.occupancy_table: dict[tuple[str, int], list[Drone]] = {}
 
     def set_distances(self, source: str) -> dict[str, float]:
         """sets distances of every node to inf and 0 for the source node"""
@@ -157,7 +162,7 @@ class Graph():
             drones.append(Drone(f"D{i}", self.map.start, i, self.shortest_path(self.map.start.name, self.map.end.name)))
         return drones
 
-    def space_left_in_hub(self, hub_name: str) -> bool:
+    def space_left_in_hub(self, hub_name: str, turn: int) -> bool:
         """Checks if there is place left inside a hub
             returns False if not True if there is still place
             in the hub
@@ -167,13 +172,13 @@ class Graph():
         if (hub_name == self.map.start.name
            or hub_name == self.map.end.name):
             return True
-        if (self.hubs[hub_name].actual_nb_drones >=
+        if (len(self.occupancy_table.get((hub_name, turn), [])) >=
            self.hubs[hub_name].max_drones):
             return False
         return True
 
     def space_left_on_connection(
-            self, hub: str, next_hub: str) -> bool:
+            self, hub: str, next_hub: str, turn: int) -> bool:
         """Checks if there is place left inside a connection
             returns False if not True if there is still place
             on the connection
@@ -181,23 +186,28 @@ class Graph():
         connection: str = f"{hub}-{next_hub}"
         if connection not in self.connections:
             raise ValueError(f"{hub}-{next_hub} connection doesn't exist")
-        if (self.connections[f"{hub}-{next_hub}"].actual_nb_drones >=
+        if (len(self.occupancy_table.get((self.connections[connection].name, turn), [])) >=
            self.connections[f"{hub}-{next_hub}"].max_link_capacity):
             return False
         return True
 
-    def next_hub(self, hub_name: str, next_hub_name: str, turn: int) -> bool:
+    def check_next_hub(self, hub_name: str, next_hub_name: str, turn: int) -> bool:
         """Checks if a drone can move to the a specific hub on a determined
         turn returns False the drone can't access, True if it can
         """
         cost = self.hubs[next_hub_name].zone.cost()
         if hub_name == next_hub_name:
             return self.space_left_in_hub(next_hub_name, turn + 1)
-        if not self.space_left_on_connection(hub_name, next_hub_name, turn):
+        if self.hubs[next_hub_name].zone is ZoneType.BLOCKED:
+            return False
+        if not self.space_left_on_connection(hub_name, next_hub_name, turn + 1):
             return False
         if not self.space_left_in_hub(next_hub_name, turn + cost):
             return False
         return True
+
+    def reserve(self, drone: Drone, key: str, turn: int) -> None:
+        self.occupancy_table.setdefault((key, turn), []).append(drone)
 
     def end_of_simulation(self) -> bool:
         """Checks if all drones have reached the end hub"""
@@ -210,18 +220,49 @@ class Graph():
             for drone in self.drones
         )
 
+    # self.occupancy_table: dict[tuple[str, int], list[Drone]] = {}
     def move_drones(self) -> None:
-        turn: int = 0
-        while not self.end_of_simulation():
-            turn += 1
-            print(f"turn {turn} : ")
-            for drone in self.drones:
-                if (drone.actual_hub != self.map.end and
-                   self.space_left_on_connection(drone.actual_hub.name, drone.path[drone.path.index(drone.actual_hub.name)+1])
-                   and self.space_left_in_hub(drone.path[drone.path.index(drone.actual_hub.name)+1])):
-                    # print(drone.actual_hub.zone.name)
-                    drone.actual_hub.actual_nb_drones -= 1
-                    drone.actual_hub = self.hubs[drone.path[drone.path.index(drone.actual_hub.name)+1]]
-                    drone.actual_hub.actual_nb_drones += 1
-                    #print(drone.actual_hub.actual_nb_drones)
-                    print(f"{drone.name}-{drone.actual_hub.name}")
+        moves: dict[int, list[str]] = {}
+        cost: int = 0
+        hub: Hub
+        for drone in self.drones:
+            hub = self.map.start
+            turn: int = 0
+            print(turn)
+            self.reserve(drone, hub.name, 0)
+            while hub != self.map.end:
+                next_hub: str = drone.path[drone.path.index(drone.actual_hub.name) + 1]
+                if self.check_next_hub(hub.name, next_hub, turn):
+                    cost = self.hubs[next_hub].zone.cost()
+                    self.reserve(drone, self.connections[f"{hub.name}-{next_hub}"].name, turn + 1)
+                    self.reserve(drone, next_hub, turn + cost)
+                    moves.setdefault(turn + 1, []).append(f"{drone.name}-{next_hub}")
+                    turn += cost
+                    hub = self.hubs[next_hub]
+                else:
+                    self.reserve(drone, hub.name, turn + 1)
+                    turn += 1
+        last_turn: int = max(moves, default=0)
+        for turn in range(1, last_turn + 1):
+            print(" ".join(moves.get(turn, [])))
+
+        # while not self.end_of_simulation():
+        #     turn += 1
+        #     print(f"turn {turn} : ")
+        #     for drone in self.drones:
+        #         if drone.actual_hub != self.map.end:
+        #             if (self.space_left_on_connection(drone.actual_hub.name, drone.path[drone.path.index(drone.actual_hub.name)+1])
+        #                and self.space_left_in_hub(drone.path[drone.path.index(drone.actual_hub.name)+1])):
+        #                 drone.actual_hub.actual_nb_drones -= 1
+        #                 # print(drone.actual_hub.zone.name)
+        #                 self.occupancy_table.setdefault((drone.actual_hub.name, turn), []).append(drone)
+        #                 drone.actual_hub = self.hubs[drone.path[drone.path.index(drone.actual_hub.name)+1]]
+        #                 drone.actual_hub.actual_nb_drones += 1
+        #                 # print(drone.actual_hub.actual_nb_drones)
+        #                 print(f"{drone.name}-{drone.actual_hub.name}")
+        # for hub in self.map.hubs:
+        #     for i in range(1, turn + 1):
+        #         drone_list = self.occupancy_table.get((hub.name, i), [])
+        #         print(f"turn {i} for {hub.name}")
+        #         for drone in drone_list:
+        #             print(drone.name)

@@ -132,6 +132,19 @@ def get_map() -> Map | None:
     for hub in hubs:
         hub.actual_nb_drones = 0
     start.actual_nb_drones = nb_drones
+    # reversed_connection: Connection
+    # for connection in connections:
+    #     name = f"{connection.second_hub}-{connection.first_hub}"
+    #     first_hub = connection.second_hub
+    #     second_hub = connection.first_hub
+    #     max_link_capacity = connection.max_link_capacity
+    #     actual_nb_drones = connection.actual_nb_drones
+    #     reversed_connection = Connection(
+    #         name=name, first_hub=first_hub,
+    #         second_hub=second_hub, max_link_capacity=max_link_capacity,
+    #         actual_nb_drones=actual_nb_drones
+    #     )
+    #     connections.append(reversed_connection)
     return Map(nb_drones, start, end, hubs, connections)
 
 
