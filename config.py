@@ -127,13 +127,13 @@ class Graph():
         best_previous: dict[str, str] = {}
         visited = set()
         while pq:
-            current_distance, priority_count, current_node = heappop(pq)
+            current_distance, non_priority_count, current_node = heappop(pq)
             if current_node in visited:
                 continue
             visited.add(current_node)
             for neighbor, distance in self.graph[current_node]:
                 non_final_distance = current_distance + distance
-                non_final_priority = priority_count
+                non_final_priority = non_priority_count
                 if self.hubs[neighbor].zone is ZoneType.PRIORITY:
                     non_final_priority = non_final_priority - 1
                 new_pair = (non_final_distance, non_final_priority)
@@ -159,9 +159,8 @@ class Graph():
             (turn for _, turn in self.occupancy_table), default=0)
         limit: int = last_reserved + 2 * len(self.hubs)
         arrival: tuple[str, int] | None = None
-
         while pq:
-            turn, priority_count, hub = heappop(pq)
+            turn, non_priority_count, hub = heappop(pq)
             if (hub, turn) in visited:
                 continue
             visited.add((hub, turn))
@@ -170,20 +169,18 @@ class Graph():
                 break
             if turn >= limit:
                 continue
-
-            # option 1: wait in the same hub
+            # wait in the same hub
             if self.check_next_hub(hub, hub, turn):
                 if (hub, turn + 1) not in previous:
                     previous[(hub, turn + 1)] = (hub, turn)
-                heappush(pq, (turn + 1, priority_count, hub))
-
-            # option 2: move to a neighbour
+                heappush(pq, (turn + 1, non_priority_count, hub))
+            # move to a neighbour
             for neighbor, cost in self.graph[hub]:
                 if not self.check_next_hub(hub, neighbor, turn):
                     continue
-                new_count = priority_count
-                if self.hubs[neighbor].zone is ZoneType.PRIORITY:
-                    new_count -= 1
+                new_count = non_priority_count
+                if self.hubs[neighbor].zone is not ZoneType.PRIORITY:
+                    new_count += 1
                 if (neighbor, turn + cost) not in previous:
                     previous[(neighbor, turn + cost)] = (hub, turn)
                 heappush(pq, (turn + cost, new_count, neighbor))
@@ -196,27 +193,6 @@ class Graph():
             path.append(previous[path[-1]])
         return path[::-1]
 
-    # def find_path(self, source: str, end: str) -> list[str, int]:
-    #     start: tuple[str, int] = (self.map.start.name, 0)
-    #     pq: list[tuple[int, int, str]] = [(0, 0, self.map.start.name)]
-    #     previous: dict[tuple[str, int], tuple[str, int]] = {}
-    #     visited: set[tuple[str, int]] = set()
-    #     last_reserved: int = max(
-    #         turn for _, turn in self.occupancy_table), default=0)
-    #     limit: int = last_reserved + 2 * len(self.hubs)
-    #     arrival: tuple[str, int] | None = None
-    #
-    #     while pq:
-    #         turn, priority_count, hub = heappop(pq)
-    #         if (hub, turn) in visited:
-    #             continue
-    #         visited.add((hub, turn))
-    #         if hub == self.map.end.name:
-    #             arrival = (hub, turn)
-    #             break
-    #         if turn >= limit:
-    #             continue
-    
     def dfs(self, name: str, visited: list[str] | None = None) -> list[str]:
         """returns every hub reachable from name"""
         if visited is None:
@@ -293,7 +269,6 @@ class Graph():
             for drone in self.drones
         )
 
-    # self.occupancy_table: dict[tuple[str, int], list[Drone]] = {}
     def move_drones(self, start: str, end: str) -> None:
         moves: dict[int, list[str]] = {}
         for drone in self.drones:
@@ -301,46 +276,13 @@ class Graph():
             # reserve hubs
             for hub, turn in path:
                 self.reserve(drone, hub, turn)
+            # reserve connections if needed
             for (hub1, t1), (hub2, _) in zip(path, path[1:]):
                 if hub1 == hub2:
                     continue
                 self.reserve(drone, self.connections[f"{hub1}-{hub2}"].name, t1 + 1)
                 moves.setdefault(t1 + 1, []).append(f"{drone.name}-{hub2}")
-
-            # while hub != self.map.end:
-            #     next_hub: str = drone.path[drone.path.index(hub.name) + 1]
-            #     if self.check_next_hub(hub.name, next_hub, turn):
-            #         cost = self.hubs[next_hub].zone.cost()
-            #         self.reserve(drone, self.connections[f"{hub.name}-{next_hub}"].name, turn + 1)
-            #         self.reserve(drone, next_hub, turn + cost)
-            #         moves.setdefault(turn + 1, []).append(f"{drone.name}-{next_hub}")
-            #         turn += cost
-            #         hub = self.hubs[next_hub]
-            #     else:
-            #         self.reserve(drone, hub.name, turn + 1)
-            #         turn += 1
         last_turn: int = max(moves, default=0)
         for turn in range(1, last_turn + 1):
             print(f"turn {turn}:")
             print(" ".join(moves.get(turn, [])))
-
-        # while not self.end_of_simulation():
-        #     turn += 1
-        #     print(f"turn {turn} : ")
-        #     for drone in self.drones:
-        #         if drone.actual_hub != self.map.end:
-        #             if (self.space_left_on_connection(drone.actual_hub.name, drone.path[drone.path.index(drone.actual_hub.name)+1])
-        #                and self.space_left_in_hub(drone.path[drone.path.index(drone.actual_hub.name)+1])):
-        #                 drone.actual_hub.actual_nb_drones -= 1
-        #                 # print(drone.actual_hub.zone.name)
-        #                 self.occupancy_table.setdefault((drone.actual_hub.name, turn), []).append(drone)
-        #                 drone.actual_hub = self.hubs[drone.path[drone.path.index(drone.actual_hub.name)+1]]
-        #                 drone.actual_hub.actual_nb_drones += 1
-        #                 # print(drone.actual_hub.actual_nb_drones)
-        #                 print(f"{drone.name}-{drone.actual_hub.name}")
-        # for hub in self.map.hubs:
-        #     for i in range(1, turn + 1):
-        #         drone_list = self.occupancy_table.get((hub.name, i), [])
-        #         print(f"turn {i} for {hub.name}")
-        #         for drone in drone_list:
-        #             print(drone.name)
