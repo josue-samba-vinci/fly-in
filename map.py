@@ -222,7 +222,7 @@ def main() -> int:
         graph.drones = graph.create_drones()
         if map.end.name not in graph.dfs(map.start.name):
             raise ValueError("Unsolvable map : end not reachable from start")
-        graph.move_drones()
+        graph.move_drones(map.start.name, map.end.name)
         print("MAP AT THE BEGINNING OF THE SIMULATION")
         print(f"nb_drones : {map.nb_drones}")
         nb = 1
@@ -243,8 +243,8 @@ def main() -> int:
             print(f"{connection.second_hub}, ", end="")
             print(f"{connection.max_link_capacity}")
             nb += 1
-        view = DebugView(map)  # TEMP
-        view.show()  # TEMP
+        view = DebugView(map, graph)  # TEMP
+        view.play()  # TEMP
         view.close()  # TEMP
     except (ValueError, AttributeError) as e:
         print(e)

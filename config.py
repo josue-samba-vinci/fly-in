@@ -111,31 +111,37 @@ class Graph():
                  self.hubs[connection.first_hub].zone.cost()))
         self.occupancy_table: dict[tuple[str, int], list[Drone]] = {}
 
-    def set_distances(self, source: str) -> dict[str, float]:
+    def set_distances(self, source: str) -> dict[str, tuple[float, int]]:
         """sets distances of every node to inf and 0 for the source node"""
-        distances = {node: float("inf") for node in self.graph}
-        distances[source] = 0
+        distances: dict[str, tuple[float, int]] = {}
+        for node in self.graph:
+            distances[node] = (float("inf"), 0)
+        distances[source] = (0, 0)
         return distances
 
     def shortest_path(self, source: str, end: str) -> list[str]:
         """returns the shortest path from source to end"""
-        distances: dict[str, float] = self.set_distances(source)
-        pq = [(0, source)]
+        distances: dict[str, tuple[float, int]] = self.set_distances(source)
+        pq = [(0, 0, source)]
         heapify(pq)
         best_previous: dict[str, str] = {}
         visited = set()
         while pq:
-            current_distance, current_node = heappop(pq)
+            current_distance, priority_count, current_node = heappop(pq)
             if current_node in visited:
                 continue
             visited.add(current_node)
             for neighbor, distance in self.graph[current_node]:
                 non_final_distance = current_distance + distance
-                if (non_final_distance < distances[neighbor]
+                non_final_priority = priority_count
+                if self.hubs[neighbor].zone is ZoneType.PRIORITY:
+                    non_final_priority = non_final_priority - 1
+                new_pair = (non_final_distance, non_final_priority)
+                if (new_pair < distances[neighbor]
                    and self.hubs[neighbor].zone is not ZoneType.BLOCKED):
-                    distances[neighbor] = non_final_distance
+                    distances[neighbor] = new_pair
                     best_previous[neighbor] = current_node
-                    heappush(pq, (non_final_distance, neighbor))
+                    heappush(pq, (non_final_distance, non_final_priority, neighbor))
         path: list[str] = []
         path.append(end)
         temp_key = end
@@ -144,6 +150,73 @@ class Graph():
             path.append(temp_key)
         return path[::-1]
 
+    def find_path(self, source: str, end: str) -> list[tuple[str, int]]:
+        start: tuple[str, int] = (source, 0)
+        pq: list[tuple[int, int, str]] = [(0, 0, source)]
+        previous: dict[tuple[str, int], tuple[str, int]] = {}
+        visited: set[tuple[str, int]] = set()
+        last_reserved: int = max(
+            (turn for _, turn in self.occupancy_table), default=0)
+        limit: int = last_reserved + 2 * len(self.hubs)
+        arrival: tuple[str, int] | None = None
+
+        while pq:
+            turn, priority_count, hub = heappop(pq)
+            if (hub, turn) in visited:
+                continue
+            visited.add((hub, turn))
+            if hub == end:
+                arrival = (hub, turn)
+                break
+            if turn >= limit:
+                continue
+
+            # option 1: wait in the same hub
+            if self.check_next_hub(hub, hub, turn):
+                if (hub, turn + 1) not in previous:
+                    previous[(hub, turn + 1)] = (hub, turn)
+                heappush(pq, (turn + 1, priority_count, hub))
+
+            # option 2: move to a neighbour
+            for neighbor, cost in self.graph[hub]:
+                if not self.check_next_hub(hub, neighbor, turn):
+                    continue
+                new_count = priority_count
+                if self.hubs[neighbor].zone is ZoneType.PRIORITY:
+                    new_count -= 1
+                if (neighbor, turn + cost) not in previous:
+                    previous[(neighbor, turn + cost)] = (hub, turn)
+                heappush(pq, (turn + cost, new_count, neighbor))
+
+        if arrival is None:
+            raise ValueError("no path found to the end hub")
+
+        path: list[tuple[str, int]] = [arrival]
+        while path[-1] != start:
+            path.append(previous[path[-1]])
+        return path[::-1]
+
+    # def find_path(self, source: str, end: str) -> list[str, int]:
+    #     start: tuple[str, int] = (self.map.start.name, 0)
+    #     pq: list[tuple[int, int, str]] = [(0, 0, self.map.start.name)]
+    #     previous: dict[tuple[str, int], tuple[str, int]] = {}
+    #     visited: set[tuple[str, int]] = set()
+    #     last_reserved: int = max(
+    #         turn for _, turn in self.occupancy_table), default=0)
+    #     limit: int = last_reserved + 2 * len(self.hubs)
+    #     arrival: tuple[str, int] | None = None
+    #
+    #     while pq:
+    #         turn, priority_count, hub = heappop(pq)
+    #         if (hub, turn) in visited:
+    #             continue
+    #         visited.add((hub, turn))
+    #         if hub == self.map.end.name:
+    #             arrival = (hub, turn)
+    #             break
+    #         if turn >= limit:
+    #             continue
+    
     def dfs(self, name: str, visited: list[str] | None = None) -> list[str]:
         """returns every hub reachable from name"""
         if visited is None:
@@ -221,29 +294,34 @@ class Graph():
         )
 
     # self.occupancy_table: dict[tuple[str, int], list[Drone]] = {}
-    def move_drones(self) -> None:
+    def move_drones(self, start: str, end: str) -> None:
         moves: dict[int, list[str]] = {}
-        cost: int = 0
-        hub: Hub
         for drone in self.drones:
-            hub = self.map.start
-            turn: int = 0
-            print(turn)
-            self.reserve(drone, hub.name, 0)
-            while hub != self.map.end:
-                next_hub: str = drone.path[drone.path.index(drone.actual_hub.name) + 1]
-                if self.check_next_hub(hub.name, next_hub, turn):
-                    cost = self.hubs[next_hub].zone.cost()
-                    self.reserve(drone, self.connections[f"{hub.name}-{next_hub}"].name, turn + 1)
-                    self.reserve(drone, next_hub, turn + cost)
-                    moves.setdefault(turn + 1, []).append(f"{drone.name}-{next_hub}")
-                    turn += cost
-                    hub = self.hubs[next_hub]
-                else:
-                    self.reserve(drone, hub.name, turn + 1)
-                    turn += 1
+            path: list[tuple[str, int]] = self.find_path(start, end)
+            # reserve hubs
+            for hub, turn in path:
+                self.reserve(drone, hub, turn)
+            for (hub1, t1), (hub2, _) in zip(path, path[1:]):
+                if hub1 == hub2:
+                    continue
+                self.reserve(drone, self.connections[f"{hub1}-{hub2}"].name, t1 + 1)
+                moves.setdefault(t1 + 1, []).append(f"{drone.name}-{hub2}")
+
+            # while hub != self.map.end:
+            #     next_hub: str = drone.path[drone.path.index(hub.name) + 1]
+            #     if self.check_next_hub(hub.name, next_hub, turn):
+            #         cost = self.hubs[next_hub].zone.cost()
+            #         self.reserve(drone, self.connections[f"{hub.name}-{next_hub}"].name, turn + 1)
+            #         self.reserve(drone, next_hub, turn + cost)
+            #         moves.setdefault(turn + 1, []).append(f"{drone.name}-{next_hub}")
+            #         turn += cost
+            #         hub = self.hubs[next_hub]
+            #     else:
+            #         self.reserve(drone, hub.name, turn + 1)
+            #         turn += 1
         last_turn: int = max(moves, default=0)
         for turn in range(1, last_turn + 1):
+            print(f"turn {turn}:")
             print(" ".join(moves.get(turn, [])))
 
         # while not self.end_of_simulation():
