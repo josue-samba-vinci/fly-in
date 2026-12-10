@@ -132,19 +132,6 @@ def get_map() -> Map | None:
     for hub in hubs:
         hub.actual_nb_drones = 0
     start.actual_nb_drones = nb_drones
-    # reversed_connection: Connection
-    # for connection in connections:
-    #     name = f"{connection.second_hub}-{connection.first_hub}"
-    #     first_hub = connection.second_hub
-    #     second_hub = connection.first_hub
-    #     max_link_capacity = connection.max_link_capacity
-    #     actual_nb_drones = connection.actual_nb_drones
-    #     reversed_connection = Connection(
-    #         name=name, first_hub=first_hub,
-    #         second_hub=second_hub, max_link_capacity=max_link_capacity,
-    #         actual_nb_drones=actual_nb_drones
-    #     )
-    #     connections.append(reversed_connection)
     return Map(nb_drones, start, end, hubs, connections)
 
 
@@ -173,7 +160,6 @@ def parse_hub(line: str, ignore_capacity: bool = False) -> Hub:
         if key not in HUB_KEYS:
             raise ValueError(f"{key} not allowed in this field")
     if not ignore_capacity:
-        # in case of classic hub
         if int(metadata.get("max_drones", 1)) <= 0:
             raise ValueError(
                 "max_drones field value must be a positive integer")
@@ -223,26 +209,6 @@ def main() -> int:
         if map.end.name not in graph.dfs(map.start.name):
             raise ValueError("Unsolvable map : end not reachable from start")
         graph.move_drones(map.start.name, map.end.name)
-        # print("MAP AT THE BEGINNING OF THE SIMULATION")
-        # print(f"nb_drones : {map.nb_drones}")
-        # nb = 1
-        # for hub in map.hubs:
-        #     print(f"hub {nb}: ", end="")
-        #     print(f"{hub.name}, ", end="")
-        #     print(f"{hub.pos_x}, ", end="")
-        #     print(f"{hub.pos_y}, ", end="")
-        #     print(f"{hub.color}, ", end="")
-        #     print(f"{hub.max_drones}, ", end="")
-        #     print(f"{hub.zone}, ", end="")
-        #     print(hub.actual_nb_drones)
-        #     nb += 1
-        # nb = 1
-        # for connection in map.connections:
-        #     print(f"connection {nb}: ", end="")
-        #     print(f"{connection.first_hub}, ", end="")
-        #     print(f"{connection.second_hub}, ", end="")
-        #     print(f"{connection.max_link_capacity}")
-        #     nb += 1
         view = DebugView(map, graph)  # TEMP
         view.play()  # TEMP
         view.close()  # TEMP

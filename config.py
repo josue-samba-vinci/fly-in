@@ -96,8 +96,10 @@ class Graph():
             }
         self.connections: dict[str, Connection] = {}
         for connection in map.connections:
-            self.connections[f"{connection.first_hub}-{connection.second_hub}"] = connection
-            self.connections[f"{connection.second_hub}-{connection.first_hub}"] = connection
+            self.connections[
+                f"{connection.first_hub}-{connection.second_hub}"] = connection
+            self.connections[
+                f"{connection.second_hub}-{connection.first_hub}"] = connection
         self.graph: dict[str, list[tuple[str, int]]] = {
             name: [] for name in self.hubs
             }
@@ -141,7 +143,8 @@ class Graph():
                    and self.hubs[neighbor].zone is not ZoneType.BLOCKED):
                     distances[neighbor] = new_pair
                     best_previous[neighbor] = current_node
-                    heappush(pq, (non_final_distance, non_final_priority, neighbor))
+                    heappush(
+                        pq, (non_final_distance, non_final_priority, neighbor))
         path: list[str] = []
         path.append(end)
         temp_key = end
@@ -208,7 +211,8 @@ class Graph():
         """returns a list of drones contained in the map"""
         drones: list[Drone] = []
         for i in range(1, self.map.nb_drones + 1):
-            drones.append(Drone(f"D{i}", self.map.start, i, self.shortest_path(self.map.start.name, self.map.end.name)))
+            drones.append(Drone(f"D{i}", self.map.start, i, self.shortest_path(
+                self.map.start.name, self.map.end.name)))
         return drones
 
     def space_left_in_hub(self, hub_name: str, turn: int) -> bool:
@@ -235,12 +239,14 @@ class Graph():
         connection: str = f"{hub}-{next_hub}"
         if connection not in self.connections:
             raise ValueError(f"{hub}-{next_hub} connection doesn't exist")
-        if (len(self.occupancy_table.get((self.connections[connection].name, turn), [])) >=
+        if (len(self.occupancy_table.get((
+            self.connections[connection].name, turn), [])) >=
            self.connections[f"{hub}-{next_hub}"].max_link_capacity):
             return False
         return True
 
-    def check_next_hub(self, hub_name: str, next_hub_name: str, turn: int) -> bool:
+    def check_next_hub(
+            self, hub_name: str, next_hub_name: str, turn: int) -> bool:
         """Checks if a drone can move to the a specific hub on a determined
         turn returns False the drone can't access, True if it can
         """
@@ -261,10 +267,6 @@ class Graph():
 
     def end_of_simulation(self) -> bool:
         """Checks if all drones have reached the end hub"""
-        # for drone in self.drones:
-        #     if drone.actual_hub == self.map.end:
-        #         return True
-        #     return True
         return all(
             drone.actual_hub == self.map.end
             for drone in self.drones
@@ -285,11 +287,11 @@ class Graph():
                 for t in range(t1 + 1, t2 + 1):
                     self.reserve(drone, connection, t)
                 if t2-t1 > 1:
-                    moves.setdefault(t1 + 1, []).append(f"{drone.name}-{connection}")
+                    moves.setdefault(t1 + 1, []).append(
+                        f"{drone.name}-{connection}")
                     moves.setdefault(t2, []).append(f"{drone.name}-{hub2}")
                 else:
                     moves.setdefault(t1 + 1, []).append(f"{drone.name}-{hub2}")
         last_turn: int = max(moves, default=0)
         for turn in range(1, last_turn + 1):
-            #print(f"turn {turn}:")
             print(" ".join(moves.get(turn, [])))
