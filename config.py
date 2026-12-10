@@ -249,8 +249,9 @@ class Graph():
             return self.space_left_in_hub(next_hub_name, turn + 1)
         if self.hubs[next_hub_name].zone is ZoneType.BLOCKED:
             return False
-        if not self.space_left_on_connection(hub_name, next_hub_name, turn + 1):
-            return False
+        for t in range(turn + 1, turn + cost + 1):
+            if not self.space_left_on_connection(hub_name, next_hub_name, t):
+                return False
         if not self.space_left_in_hub(next_hub_name, turn + cost):
             return False
         return True
@@ -277,10 +278,11 @@ class Graph():
             for hub, turn in path:
                 self.reserve(drone, hub, turn)
             # reserve connections if needed
-            for (hub1, t1), (hub2, _) in zip(path, path[1:]):
+            for (hub1, t1), (hub2, t2) in zip(path, path[1:]):
                 if hub1 == hub2:
                     continue
-                self.reserve(drone, self.connections[f"{hub1}-{hub2}"].name, t1 + 1)
+                for t in range(t1 + 1, t2 + 1):
+                    self.reserve(drone, self.connections[f"{hub1}-{hub2}"].name, t)
                 moves.setdefault(t1 + 1, []).append(f"{drone.name}-{hub2}")
         last_turn: int = max(moves, default=0)
         for turn in range(1, last_turn + 1):
