@@ -281,10 +281,15 @@ class Graph():
             for (hub1, t1), (hub2, t2) in zip(path, path[1:]):
                 if hub1 == hub2:
                     continue
+                connection: str = self.connections[f"{hub1}-{hub2}"].name
                 for t in range(t1 + 1, t2 + 1):
-                    self.reserve(drone, self.connections[f"{hub1}-{hub2}"].name, t)
-                moves.setdefault(t1 + 1, []).append(f"{drone.name}-{hub2}")
+                    self.reserve(drone, connection, t)
+                if t2-t1 > 1:
+                    moves.setdefault(t1 + 1, []).append(f"{drone.name}-{connection}")
+                    moves.setdefault(t2, []).append(f"{drone.name}-{hub2}")
+                else:
+                    moves.setdefault(t1 + 1, []).append(f"{drone.name}-{hub2}")
         last_turn: int = max(moves, default=0)
         for turn in range(1, last_turn + 1):
-            print(f"turn {turn}:")
+            #print(f"turn {turn}:")
             print(" ".join(moves.get(turn, [])))

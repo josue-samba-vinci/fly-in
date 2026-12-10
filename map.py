@@ -223,26 +223,26 @@ def main() -> int:
         if map.end.name not in graph.dfs(map.start.name):
             raise ValueError("Unsolvable map : end not reachable from start")
         graph.move_drones(map.start.name, map.end.name)
-        print("MAP AT THE BEGINNING OF THE SIMULATION")
-        print(f"nb_drones : {map.nb_drones}")
-        nb = 1
-        for hub in map.hubs:
-            print(f"hub {nb}: ", end="")
-            print(f"{hub.name}, ", end="")
-            print(f"{hub.pos_x}, ", end="")
-            print(f"{hub.pos_y}, ", end="")
-            print(f"{hub.color}, ", end="")
-            print(f"{hub.max_drones}, ", end="")
-            print(f"{hub.zone}, ", end="")
-            print(hub.actual_nb_drones)
-            nb += 1
-        nb = 1
-        for connection in map.connections:
-            print(f"connection {nb}: ", end="")
-            print(f"{connection.first_hub}, ", end="")
-            print(f"{connection.second_hub}, ", end="")
-            print(f"{connection.max_link_capacity}")
-            nb += 1
+        # print("MAP AT THE BEGINNING OF THE SIMULATION")
+        # print(f"nb_drones : {map.nb_drones}")
+        # nb = 1
+        # for hub in map.hubs:
+        #     print(f"hub {nb}: ", end="")
+        #     print(f"{hub.name}, ", end="")
+        #     print(f"{hub.pos_x}, ", end="")
+        #     print(f"{hub.pos_y}, ", end="")
+        #     print(f"{hub.color}, ", end="")
+        #     print(f"{hub.max_drones}, ", end="")
+        #     print(f"{hub.zone}, ", end="")
+        #     print(hub.actual_nb_drones)
+        #     nb += 1
+        # nb = 1
+        # for connection in map.connections:
+        #     print(f"connection {nb}: ", end="")
+        #     print(f"{connection.first_hub}, ", end="")
+        #     print(f"{connection.second_hub}, ", end="")
+        #     print(f"{connection.max_link_capacity}")
+        #     nb += 1
         view = DebugView(map, graph)  # TEMP
         view.play()  # TEMP
         view.close()  # TEMP
