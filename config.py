@@ -255,9 +255,8 @@ class Graph():
             return self.space_left_in_hub(next_hub_name, turn + 1)
         if self.hubs[next_hub_name].zone is ZoneType.BLOCKED:
             return False
-        for t in range(turn + 1, turn + cost + 1):
-            if not self.space_left_on_connection(hub_name, next_hub_name, t):
-                return False
+        if not self.space_left_on_connection(hub_name, next_hub_name, turn + 1):
+            return False
         if not self.space_left_in_hub(next_hub_name, turn + cost):
             return False
         return True
@@ -284,8 +283,7 @@ class Graph():
                 if hub1 == hub2:
                     continue
                 connection: str = self.connections[f"{hub1}-{hub2}"].name
-                for t in range(t1 + 1, t2 + 1):
-                    self.reserve(drone, connection, t)
+                self.reserve(drone, connection, t1 + 1)
                 if t2-t1 > 1:
                     moves.setdefault(t1 + 1, []).append(
                         f"{drone.name}-{connection}")
