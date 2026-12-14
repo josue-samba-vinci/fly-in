@@ -2,12 +2,45 @@ import sys
 from enum import Enum
 from heapq import heapify, heappop, heappush
 
-ANSI_COLORS = {
-    "black": 244, "blue": 33, "brown": 130, "crimson": 161,
-    "cyan": 51, "darkred": 88, "gold": 220, "green": 34,
-    "lime": 118, "magenta": 201, "maroon": 52, "orange": 208,
-    "purple": 93, "rainbow": 213, "red": 196, "violet": 177,
-    "yellow": 226,
+ANSI_COLORS: dict[str, int] = {
+    "aliceblue": 231, "antiquewhite": 224, "aqua": 51, "aquamarine": 122,
+    "azure": 231, "beige": 230, "bisque": 224, "black": 244,
+    "blanchedalmond": 224, "blue": 33, "blueviolet": 92, "brown": 130,
+    "burlywood": 180, "cadetblue": 73, "chartreuse": 118, "chocolate": 166,
+    "coral": 209, "cornflowerblue": 69, "cornsilk": 230, "crimson": 161,
+    "cyan": 51, "darkblue": 18, "darkcyan": 30, "darkgoldenrod": 136,
+    "darkgray": 248, "darkgreen": 22, "darkgrey": 248, "darkkhaki": 143,
+    "darkmagenta": 90, "darkolivegreen": 239, "darkorange": 208, "darkorchid": 98,
+    "darkred": 88, "darksalmon": 174, "darkseagreen": 108, "darkslateblue": 60,
+    "darkslategray": 238, "darkslategrey": 238, "darkturquoise": 44, "darkviolet": 92,
+    "deeppink": 198, "deepskyblue": 39, "dimgray": 242, "dimgrey": 242,
+    "dodgerblue": 33, "firebrick": 124, "floralwhite": 231, "forestgreen": 28,
+    "fuchsia": 201, "gainsboro": 253, "ghostwhite": 231, "gold": 220,
+    "goldenrod": 178, "gray": 244, "green": 34, "greenyellow": 154,
+    "grey": 244, "honeydew": 255, "hotpink": 205, "indianred": 167,
+    "indigo": 54, "ivory": 231, "khaki": 222, "lavender": 255,
+    "lavenderblush": 231, "lawngreen": 118, "lemonchiffon": 230, "lightblue": 152,
+    "lightcoral": 210, "lightcyan": 195, "lightgoldenrodyellow": 230, "lightgray": 252,
+    "lightgreen": 120, "lightgrey": 252, "lightpink": 217, "lightsalmon": 216,
+    "lightseagreen": 37, "lightskyblue": 117, "lightslategray": 102, "lightslategrey": 102,
+    "lightsteelblue": 152, "lightyellow": 230, "lime": 118, "limegreen": 77,
+    "linen": 255, "magenta": 201, "maroon": 52, "mediumaquamarine": 79,
+    "mediumblue": 20, "mediumorchid": 134, "mediumpurple": 98, "mediumseagreen": 71,
+    "mediumslateblue": 99, "mediumspringgreen": 48, "mediumturquoise": 80, "mediumvioletred": 162,
+    "midnightblue": 17, "mintcream": 231, "mistyrose": 224, "moccasin": 223,
+    "navajowhite": 223, "navy": 18, "oldlace": 230, "olive": 100,
+    "olivedrab": 64, "orange": 208, "orangered": 202, "orchid": 170,
+    "palegoldenrod": 223, "palegreen": 120, "paleturquoise": 159, "palevioletred": 168,
+    "papayawhip": 230, "peachpuff": 223, "peru": 173, "pink": 218,
+    "plum": 182, "powderblue": 152, "purple": 93, "rainbow": 213,
+    "rebeccapurple": 60, "red": 196, "rosybrown": 138, "royalblue": 62,
+    "saddlebrown": 94, "salmon": 209, "sandybrown": 215, "seagreen": 29,
+    "seashell": 255, "sienna": 130, "silver": 250, "skyblue": 116,
+    "slateblue": 62, "slategray": 66, "slategrey": 66, "snow": 231,
+    "springgreen": 48, "steelblue": 67, "tan": 180, "teal": 30,
+    "thistle": 182, "tomato": 203, "turquoise": 80, "violet": 177,
+    "wheat": 223, "white": 231, "whitesmoke": 255, "yellow": 226,
+    "yellowgreen": 113,
 }
 
 
@@ -25,7 +58,10 @@ class ZoneType(Enum):
     BLOCKED = "blocked"
     RESTRICTED = "restricted"
     PRIORITY = "priority"
+    """Get the cost of a zone
 
+    Returns:
+        int: 1 or 2"""
     def cost(self) -> int:
         return 2 if self is ZoneType.RESTRICTED else 1
 
@@ -41,7 +77,19 @@ class Hub():
                  max_drones: int = 1,
                  actual_nb_drones: int = 0
                  ) -> None:
+        """Initializes a new hub instance
 
+        Args:
+        name (str): Name of the hub.
+        pos_x (int): position on the X axis.
+        pos_y (int): position on the Y axis.
+        pos_x (int): position on the X axis.
+        zone (ZoneType): zone type, can be normal, priority, restricted or
+                         blocked.
+        color (str): color of the hub, set by default to black.
+        max_drones (int): max number that the hub can support simultaneously.
+        actual_nb_drones (int): number of drones at a given turn on the hub
+        """
         self.name = name
         self.pos_x = pos_x
         self.pos_y = pos_y
@@ -59,7 +107,15 @@ class Connection():
                  second_hub: str,
                  max_link_capacity: int = 1,
                  actual_nb_drones: int = 0) -> None:
+        """Initializes a new connection instance
 
+        Args:
+        name (str): Name of the connection.
+        first_hub (str): Name of the first hub of the connexion.
+        first_hub (str): Name of the second hub of the connexion.
+        max_link_capacity (int): maximum number of drones on the connection.
+        actual_nb_drones (int): number of drones at a given turn on the hub
+        """
         self.name = name
         self.first_hub = first_hub
         self.second_hub = second_hub
@@ -78,6 +134,16 @@ class Drone():
                  turns_left: int = 0
                  ) -> None:
 
+        """Initializes a new drone instance
+
+        Args:
+        name (str): Name of the drone.
+        actual_hub (str): actual hub the drone is on.
+        id (str): Unique id of the hub.
+        path (list[str]): path from the source towards the end.
+        destination (Hub): hub where the drone needs to end.
+        turns_left (int): number of turns before the drone reaches the end.
+        """
         self.name = name
         self.actual_hub = actual_hub
         self.id = id
@@ -96,6 +162,17 @@ class Map():
                  connections: list[Connection] = [],
                  turn_count: int = 0) -> None:
 
+        """Initializes a new drone instance
+
+        Args:
+        nb_drones (int): total number of drones on the map.
+        start (Hub): hub where every drone starts.
+        end (Hub): hub where every drone needs to end.
+        hubs (list[Hub]): list of every hubs on the map.
+        connections (list[Connection]): list of every connection on the map.
+        turns_count (int): track number of turns needed to every drone to 
+                           reach the end.
+        """
         self.nb_drones = nb_drones
         self.start = start
         self.end = end
@@ -131,15 +208,34 @@ class Graph():
         self.occupancy_table: dict[tuple[str, int], list[Drone]] = {}
 
     def set_distances(self, source: str) -> dict[str, tuple[float, int]]:
-        """sets distances of every node to inf and 0 for the source node"""
+        """sets distances of every hub to inf and 0 for the source hub
+
+        Args:
+        source (str): name of the source hub
+
+        Returns:
+        dict[str, tuple[float, int]]: dict containing every hub linked to
+                                      its distance from the source and the
+                                      number of times he passes in a priority
+                                      zone
+        """
         distances: dict[str, tuple[float, int]] = {}
-        for node in self.graph:
-            distances[node] = (float("inf"), 0)
+        for hub in self.graph:
+            distances[hub] = (float("inf"), 0)
         distances[source] = (0, 0)
         return distances
 
     def shortest_path(self, source: str, end: str) -> list[str]:
-        """returns the shortest path from source to end"""
+        """returns the shortest path from source to end
+
+        Args:
+        source (str): name of the source hub
+        end (str): name of the end hub
+
+        Returns:
+        list[str]: list containing the most optimal path for a given map from
+                   source to end.
+        """
         distances: dict[str, tuple[float, int]] = self.set_distances(source)
         pq = [(0, 0, source)]
         heapify(pq)
@@ -289,6 +385,19 @@ class Graph():
             for drone in self.drones
         )
 
+    def hub_status(self, turn: int) -> None:
+        """Prints the number of drones inside every hub at a given turn"""
+        output: list[str] = []
+        for hub in self.hubs.values():
+            if hub.name == self.map.end.name:
+                actual: int = 0
+                for t in range(turn + 1):
+                    actual += len(self.occupancy_table.get((hub.name, t), []))
+            else:
+                actual = len(self.occupancy_table.get((hub.name, turn), []))
+            output.append(f"{hub.name} : {actual}/{hub.max_drones}")
+        print(" | ".join(output))
+
     def move_drones(self, start: str, end: str) -> None:
         moves: dict[int, list[str]] = {}
         for drone in self.drones:
@@ -313,3 +422,4 @@ class Graph():
         last_turn: int = max(moves, default=0)
         for turn in range(1, last_turn + 1):
             print(" ".join(moves.get(turn, [])))
+            self.hub_status(turn)
