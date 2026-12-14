@@ -1,6 +1,5 @@
 from config import Hub, Connection, Map, ZoneType, Graph
 import sys
-from debug_view import DebugView  # TEMP: remove with debug_view.py
 
 
 HUB_KEYS = {"zone", "color", "max_drones"}
@@ -209,9 +208,6 @@ def main() -> int:
         if map.end.name not in graph.dfs(map.start.name):
             raise ValueError("Unsolvable map : end not reachable from start")
         graph.move_drones(map.start.name, map.end.name)
-        view = DebugView(map, graph)  # TEMP
-        view.play()  # TEMP
-        view.close()  # TEMP
     except (ValueError, AttributeError) as e:
         print(e)
         return 1

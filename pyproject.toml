@@ -7,9 +7,7 @@ authors = [
     { email = "josuesamba99@gmail.com" }
 ]
 requires-python = ">=3.10"
-dependencies = [
-    "pygame>=2.6.1",
-]
+dependencies = []
 
 [tool.uv]
 package = false

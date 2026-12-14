@@ -1,5 +1,22 @@
+import sys
 from enum import Enum
 from heapq import heapify, heappop, heappush
+
+ANSI_COLORS = {
+    "black": 244, "blue": 33, "brown": 130, "crimson": 161,
+    "cyan": 51, "darkred": 88, "gold": 220, "green": 34,
+    "lime": 118, "magenta": 201, "maroon": 52, "orange": 208,
+    "purple": 93, "rainbow": 213, "red": 196, "violet": 177,
+    "yellow": 226,
+}
+
+
+def colorize(text: str, color: str | None) -> str:
+    """Color the text of the output"""
+    code = ANSI_COLORS.get(color or "")
+    if code is None or not sys.stdout.isatty():
+        return text
+    return f"\033[38;5;{code}m{text}\033[0m"
 
 
 class ZoneType(Enum):
@@ -255,7 +272,8 @@ class Graph():
             return self.space_left_in_hub(next_hub_name, turn + 1)
         if self.hubs[next_hub_name].zone is ZoneType.BLOCKED:
             return False
-        if not self.space_left_on_connection(hub_name, next_hub_name, turn + 1):
+        if not self.space_left_on_connection(
+             hub_name, next_hub_name, turn + 1):
             return False
         if not self.space_left_in_hub(next_hub_name, turn + cost):
             return False
@@ -284,12 +302,14 @@ class Graph():
                     continue
                 connection: str = self.connections[f"{hub1}-{hub2}"].name
                 self.reserve(drone, connection, t1 + 1)
+                arrival: str = colorize(f"{drone.name}-{hub2}",
+                                        self.hubs[hub2].color)
                 if t2-t1 > 1:
                     moves.setdefault(t1 + 1, []).append(
                         f"{drone.name}-{connection}")
-                    moves.setdefault(t2, []).append(f"{drone.name}-{hub2}")
+                    moves.setdefault(t2, []).append(arrival)
                 else:
-                    moves.setdefault(t1 + 1, []).append(f"{drone.name}-{hub2}")
+                    moves.setdefault(t1 + 1, []).append(arrival)
         last_turn: int = max(moves, default=0)
         for turn in range(1, last_turn + 1):
             print(" ".join(moves.get(turn, [])))
