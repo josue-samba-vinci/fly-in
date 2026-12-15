@@ -10,29 +10,33 @@ ANSI_COLORS: dict[str, int] = {
     "coral": 209, "cornflowerblue": 69, "cornsilk": 230, "crimson": 161,
     "cyan": 51, "darkblue": 18, "darkcyan": 30, "darkgoldenrod": 136,
     "darkgray": 248, "darkgreen": 22, "darkgrey": 248, "darkkhaki": 143,
-    "darkmagenta": 90, "darkolivegreen": 239, "darkorange": 208, "darkorchid": 98,
-    "darkred": 88, "darksalmon": 174, "darkseagreen": 108, "darkslateblue": 60,
-    "darkslategray": 238, "darkslategrey": 238, "darkturquoise": 44, "darkviolet": 92,
+    "darkmagenta": 90, "darkolivegreen": 239, "darkorange": 208,
+    "darkorchid": 98, "darkred": 88, "darksalmon": 174, "darkseagreen": 108,
+    "darkslateblue": 60, "darkslategray": 238, "darkslategrey": 238,
+    "darkturquoise": 44, "darkviolet": 92,
     "deeppink": 198, "deepskyblue": 39, "dimgray": 242, "dimgrey": 242,
     "dodgerblue": 33, "firebrick": 124, "floralwhite": 231, "forestgreen": 28,
     "fuchsia": 201, "gainsboro": 253, "ghostwhite": 231, "gold": 220,
     "goldenrod": 178, "gray": 244, "green": 34, "greenyellow": 154,
     "grey": 244, "honeydew": 255, "hotpink": 205, "indianred": 167,
     "indigo": 54, "ivory": 231, "khaki": 222, "lavender": 255,
-    "lavenderblush": 231, "lawngreen": 118, "lemonchiffon": 230, "lightblue": 152,
-    "lightcoral": 210, "lightcyan": 195, "lightgoldenrodyellow": 230, "lightgray": 252,
+    "lavenderblush": 231, "lawngreen": 118, "lemonchiffon": 230,
+    "lightblue": 152, "lightcoral": 210, "lightcyan": 195,
+    "lightgoldenrodyellow": 230, "lightgray": 252,
     "lightgreen": 120, "lightgrey": 252, "lightpink": 217, "lightsalmon": 216,
-    "lightseagreen": 37, "lightskyblue": 117, "lightslategray": 102, "lightslategrey": 102,
-    "lightsteelblue": 152, "lightyellow": 230, "lime": 118, "limegreen": 77,
-    "linen": 255, "magenta": 201, "maroon": 52, "mediumaquamarine": 79,
-    "mediumblue": 20, "mediumorchid": 134, "mediumpurple": 98, "mediumseagreen": 71,
-    "mediumslateblue": 99, "mediumspringgreen": 48, "mediumturquoise": 80, "mediumvioletred": 162,
-    "midnightblue": 17, "mintcream": 231, "mistyrose": 224, "moccasin": 223,
+    "lightseagreen": 37, "lightskyblue": 117, "lightslategray": 102,
+    "lightslategrey": 102, "lightsteelblue": 152, "lightyellow": 230,
+    "lime": 118, "limegreen": 77, "linen": 255, "magenta": 201, "maroon": 52,
+    "mediumaquamarine": 79, "mediumblue": 20, "mediumorchid": 134,
+    "mediumpurple": 98, "mediumseagreen": 71,
+    "mediumslateblue": 99, "mediumspringgreen": 48, "mediumturquoise": 80,
+    "mediumvioletred": 162, "midnightblue": 17, "mintcream": 231,
+    "mistyrose": 224, "moccasin": 223,
     "navajowhite": 223, "navy": 18, "oldlace": 230, "olive": 100,
     "olivedrab": 64, "orange": 208, "orangered": 202, "orchid": 170,
-    "palegoldenrod": 223, "palegreen": 120, "paleturquoise": 159, "palevioletred": 168,
-    "papayawhip": 230, "peachpuff": 223, "peru": 173, "pink": 218,
-    "plum": 182, "powderblue": 152, "purple": 93, "rainbow": 213,
+    "palegoldenrod": 223, "palegreen": 120, "paleturquoise": 159,
+    "palevioletred": 168, "papayawhip": 230, "peachpuff": 223, "peru": 173,
+    "pink": 218, "plum": 182, "powderblue": 152, "purple": 93, "rainbow": 213,
     "rebeccapurple": 60, "red": 196, "rosybrown": 138, "royalblue": 62,
     "saddlebrown": 94, "salmon": 209, "sandybrown": 215, "seagreen": 29,
     "seashell": 255, "sienna": 130, "silver": 250, "skyblue": 116,
@@ -170,7 +174,7 @@ class Map():
         end (Hub): hub where every drone needs to end.
         hubs (list[Hub]): list of every hubs on the map.
         connections (list[Connection]): list of every connection on the map.
-        turns_count (int): track number of turns needed to every drone to 
+        turns_count (int): track number of turns needed to every drone to
                            reach the end.
         """
         self.nb_drones = nb_drones
@@ -237,17 +241,17 @@ class Graph():
                    source to end.
         """
         distances: dict[str, tuple[float, int]] = self.set_distances(source)
-        pq = [(0, 0, source)]
+        pq: list[tuple[int, int, str]] = [(0, 0, source)]
         heapify(pq)
         best_previous: dict[str, str] = {}
         visited = set()
         while pq:
-            current_distance, non_priority_count, current_node = heappop(pq)
-            if current_node in visited:
+            current_distance, non_priority_count, current_hub = heappop(pq)
+            if current_hub in visited:
                 continue
-            visited.add(current_node)
-            for neighbor, distance in self.graph[current_node]:
-                non_final_distance = current_distance + distance
+            visited.add(current_hub)
+            for neighbor, cost in self.graph[current_hub]:
+                non_final_distance = current_distance + cost
                 non_final_priority = non_priority_count
                 if self.hubs[neighbor].zone is ZoneType.PRIORITY:
                     non_final_priority = non_final_priority - 1
@@ -255,7 +259,7 @@ class Graph():
                 if (new_pair < distances[neighbor]
                    and self.hubs[neighbor].zone is not ZoneType.BLOCKED):
                     distances[neighbor] = new_pair
-                    best_previous[neighbor] = current_node
+                    best_previous[neighbor] = current_hub
                     heappush(
                         pq, (non_final_distance, non_final_priority, neighbor))
         path: list[str] = []
@@ -267,6 +271,16 @@ class Graph():
         return path[::-1]
 
     def find_path(self, source: str, end: str) -> list[tuple[str, int]]:
+        """
+        Organise the position of a drone at every turn
+
+        Args:
+        source(str): name of the source hub
+        end(str): name of the end hub
+
+        Returns:
+        list[tuple[str, int]]: optimal path of the drone in time
+        """
         start: tuple[str, int] = (source, 0)
         pq: list[tuple[int, int, str]] = [(0, 0, source)]
         previous: dict[tuple[str, int], tuple[str, int]] = {}
@@ -285,12 +299,10 @@ class Graph():
                 break
             if turn >= limit:
                 continue
-            # wait in the same hub
             if self.check_next_hub(hub, hub, turn):
                 if (hub, turn + 1) not in previous:
                     previous[(hub, turn + 1)] = (hub, turn)
                 heappush(pq, (turn + 1, non_priority_count, hub))
-            # move to a neighbour
             for neighbor, cost in self.graph[hub]:
                 if not self.check_next_hub(hub, neighbor, turn):
                     continue
@@ -300,28 +312,36 @@ class Graph():
                 if (neighbor, turn + cost) not in previous:
                     previous[(neighbor, turn + cost)] = (hub, turn)
                 heappush(pq, (turn + cost, new_count, neighbor))
-
         if arrival is None:
             raise ValueError("no path found to the end hub")
-
         path: list[tuple[str, int]] = [arrival]
         while path[-1] != start:
             path.append(previous[path[-1]])
         return path[::-1]
 
-    def dfs(self, name: str, visited: list[str] | None = None) -> list[str]:
-        """returns every hub reachable from name"""
+    def dfs(self, source: str, visited: list[str] | None = None) -> list[str]:
+        """returns every hub reachable from name
+
+        Args:
+        name(str): name of the hub where we start the search
+        visited(list[str]): list of every hub visited
+
+        Returns
+        list[str]: list of every hub visited from the source hub"""
         if visited is None:
             visited = []
-        visited.append(name)
-        for neighbour, _ in self.graph[name]:
+        visited.append(source)
+        for neighbour, _ in self.graph[source]:
             if (neighbour not in visited and
                self.hubs[neighbour].zone is not ZoneType.BLOCKED):
                 self.dfs(neighbour, visited)
         return visited
 
     def create_drones(self) -> list[Drone]:
-        """returns a list of drones contained in the map"""
+        """creates a list of the drones contained in the map
+
+        Returns:
+        list[Drone]: list of drones contained in the map with unique id"""
         drones: list[Drone] = []
         for i in range(1, self.map.nb_drones + 1):
             drones.append(Drone(f"D{i}", self.map.start, i, self.shortest_path(
@@ -330,8 +350,14 @@ class Graph():
 
     def space_left_in_hub(self, hub_name: str, turn: int) -> bool:
         """Checks if there is place left inside a hub
-            returns False if not True if there is still place
-            in the hub
+
+        Args:
+        hub_name(str): hub where we check if there is still space left
+        turn(int): turn at which we check the space left
+
+        Returns:
+        bool: False if there is no place in the hub at the given turn,
+        otherwise True
         """
         if hub_name not in self.hubs:
             raise ValueError(f"{hub_name} hub doesn't exist")
@@ -348,6 +374,15 @@ class Graph():
         """Checks if there is place left inside a connection
             returns False if not True if there is still place
             on the connection
+
+        Args:
+        hub(str): name of the first hub on the connection
+        next_hub(str): name of the second hub on the connection
+        turn(int): turn at which we check the space left
+
+        Returns:
+        bool: False if there is no place on the connection at the given turn,
+        otherwise True
         """
         connection: str = f"{hub}-{next_hub}"
         if connection not in self.connections:
@@ -361,7 +396,15 @@ class Graph():
     def check_next_hub(
             self, hub_name: str, next_hub_name: str, turn: int) -> bool:
         """Checks if a drone can move to the a specific hub on a determined
-        turn returns False the drone can't access, True if it can
+        turn
+
+        Args:
+        hub_name(str): hub the drone comes from
+        next_hub_name(str): hub the drone wants to go to
+        turn(int): turn at which we check the space left
+
+        Returns:
+        False the drone can't access, True if it can
         """
         cost = self.hubs[next_hub_name].zone.cost()
         if hub_name == next_hub_name:
@@ -375,18 +418,31 @@ class Graph():
             return False
         return True
 
-    def reserve(self, drone: Drone, key: str, turn: int) -> None:
-        self.occupancy_table.setdefault((key, turn), []).append(drone)
+    def reserve(self, drone: Drone, hub: str, turn: int) -> None:
+        """reserves the path of a drone inside the occupancy table
+
+        Args:
+        drone(Drone): drone that is going to reserve the hub
+        hub(str): hub that is going to be reserved
+        turn(int): turn at which the hub is going to be reserved by the drone
+        """
+        self.occupancy_table.setdefault((hub, turn), []).append(drone)
 
     def end_of_simulation(self) -> bool:
-        """Checks if all drones have reached the end hub"""
+        """Checks if all drones have reached the end hub
+
+        Returns:
+        True if all drones have reached the end hub, false otherwise"""
         return all(
             drone.actual_hub == self.map.end
             for drone in self.drones
         )
 
     def hub_status(self, turn: int) -> None:
-        """Prints the number of drones inside every hub at a given turn"""
+        """Prints the number of drones inside every hub at a given turn
+
+        Args:
+        turn(int): turn at which we want the info of the hub"""
         output: list[str] = []
         for hub in self.hubs.values():
             if hub.name == self.map.end.name:
@@ -399,13 +455,19 @@ class Graph():
         print(" | ".join(output))
 
     def move_drones(self, start: str, end: str) -> None:
+        """Get the path of every drone, reserve hubs and drones, colorize
+        and display the output of every movement made by each drone
+
+        Args:
+        start(str): hub where every drone needs to start the simulation
+        end(str): hub where every drone needs to end the simulation
+        """
         moves: dict[int, list[str]] = {}
         for drone in self.drones:
             path: list[tuple[str, int]] = self.find_path(start, end)
-            # reserve hubs
+            print(f"{drone.name} : {path}")
             for hub, turn in path:
                 self.reserve(drone, hub, turn)
-            # reserve connections if needed
             for (hub1, t1), (hub2, t2) in zip(path, path[1:]):
                 if hub1 == hub2:
                     continue
