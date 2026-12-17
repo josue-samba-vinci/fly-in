@@ -49,7 +49,15 @@ ANSI_COLORS: dict[str, int] = {
 
 
 def colorize(text: str, color: str | None) -> str:
-    """Color the text of the output"""
+    """Color the text of the output
+
+    Args:
+    text(str): text to colour
+    color(str): color to give to the output
+
+    Returns:
+    str: output with the correct color
+    """
     code = ANSI_COLORS.get(color or "")
     if code is None or not sys.stdout.isatty():
         return text
@@ -62,11 +70,13 @@ class ZoneType(Enum):
     BLOCKED = "blocked"
     RESTRICTED = "restricted"
     PRIORITY = "priority"
-    """Get the cost of a zone
 
-    Returns:
-        int: 1 or 2"""
     def cost(self) -> int:
+        """Get the cost of a zone
+
+        Returns:
+            int: 2 if it is a restricted zone, 1 otherwise
+        """
         return 2 if self is ZoneType.RESTRICTED else 1
 
 
@@ -81,7 +91,7 @@ class Hub():
                  max_drones: int = 1,
                  actual_nb_drones: int = 0
                  ) -> None:
-        """Initializes a new hub instance
+        """Initialize a new hub instance
 
         Args:
         name (str): Name of the hub.
@@ -111,7 +121,7 @@ class Connection():
                  second_hub: str,
                  max_link_capacity: int = 1,
                  actual_nb_drones: int = 0) -> None:
-        """Initializes a new connection instance
+        """Initialize a new connection instance
 
         Args:
         name (str): Name of the connection.
@@ -138,7 +148,7 @@ class Drone():
                  turns_left: int = 0
                  ) -> None:
 
-        """Initializes a new drone instance
+        """Initialize a new drone instance
 
         Args:
         name (str): Name of the drone.
@@ -166,7 +176,7 @@ class Map():
                  connections: list[Connection] = [],
                  turn_count: int = 0) -> None:
 
-        """Initializes a new drone instance
+        """Initialize a new drone instance
 
         Args:
         nb_drones (int): total number of drones on the map.
@@ -212,7 +222,7 @@ class Graph():
         self.occupancy_table: dict[tuple[str, int], list[Drone]] = {}
 
     def set_distances(self, source: str) -> dict[str, tuple[float, int]]:
-        """sets distances of every hub to inf and 0 for the source hub
+        """set distances of every hub to inf and 0 for the source hub
 
         Args:
         source (str): name of the source hub
@@ -230,7 +240,7 @@ class Graph():
         return distances
 
     def shortest_path(self, source: str, end: str) -> list[str]:
-        """returns the shortest path from source to end
+        """find the shortest path from source to end
 
         Args:
         source (str): name of the source hub
@@ -320,7 +330,7 @@ class Graph():
         return path[::-1]
 
     def dfs(self, source: str, visited: list[str] | None = None) -> list[str]:
-        """returns every hub reachable from name
+        """Return every hub reachable from name
 
         Args:
         name(str): name of the hub where we start the search
@@ -338,10 +348,11 @@ class Graph():
         return visited
 
     def create_drones(self) -> list[Drone]:
-        """creates a list of the drones contained in the map
+        """Create a list of the drones contained in the map
 
         Returns:
-        list[Drone]: list of drones contained in the map with unique id"""
+        list[Drone]: list of drones contained in the map with unique id
+        """
         drones: list[Drone] = []
         for i in range(1, self.map.nb_drones + 1):
             drones.append(Drone(f"D{i}", self.map.start, i, self.shortest_path(

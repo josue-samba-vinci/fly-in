@@ -7,7 +7,11 @@ CONNECTION_KEY = {"max_link_capacity"}
 
 
 def get_map() -> Map | None:
-    """parse a map file into a Map object"""
+    """Parse a map file into a Map object
+
+    Returns:
+        A Map object or None if the configuration file is not correct
+    """
     line_number: int = 0
     content: str = ""
     nb_drones: int = 0
@@ -135,7 +139,16 @@ def get_map() -> Map | None:
 
 
 def parse_metadata(metadata: str) -> dict[str, str]:
-    "parse a [key=value,...] block into a dict"
+    """Parse a [key=value,...] block into a dict
+
+    Args:
+        metadata(str): data that needs to be treated
+
+    Returns:
+        dict[str, str]: a dict containing all the metadatas of the config 
+                        file
+    """
+
     metadata = metadata.strip()
     if not metadata.startswith("[") or not metadata.endswith("]"):
         raise ValueError("invalid metadata block")
@@ -149,7 +162,15 @@ def parse_metadata(metadata: str) -> dict[str, str]:
 
 
 def parse_hub(line: str, ignore_capacity: bool = False) -> Hub:
-    """receives the values of a hub and transforms it into a Hub object"""
+    """receives the values of a hub and transforms it into a Hub object
+
+    Args:
+        line(str): hub line in the configuration file that needs to be treated
+        ignore_capacity(bool): boolean used to ignore the capacity on start and
+                               end hub
+
+    Returns:
+        Hub: Hub object with the information contained in the line"""
     head, sep, rest = line.partition("[")
     values = head.split()
     if len(values) != 3:
@@ -174,7 +195,16 @@ def parse_hub(line: str, ignore_capacity: bool = False) -> Hub:
 
 def parse_connection(line: str, hubs: list[Hub]) -> Connection:
     """receives the value of a connection and transforms it into a Connection
-      object"""
+      object
+
+      Args:
+        line(str): connection line in the configuration file that needs to be
+                   treated
+        hubs(list[Hub]): list of Hub objects
+
+    Returns:
+        Connection: Connection object with the information contained in the
+                    line"""
     head, sep, rest = line.partition("[")
     values = [field.strip() for field in head.split("-")]
     if len(values) != 2:
@@ -199,6 +229,10 @@ def parse_connection(line: str, hubs: list[Hub]) -> Connection:
 
 
 def main() -> int:
+    """Function calling every method to make the project work
+
+    Returns:
+        0 in case of success, 1 otherwise"""
     try:
         map: Map | None = get_map()
         if map is None:
