@@ -476,7 +476,6 @@ class Graph():
         moves: dict[int, list[str]] = {}
         for drone in self.drones:
             path: list[tuple[str, int]] = self.find_path(start, end)
-            print(f"{drone.name} : {path}")
             for hub, turn in path:
                 self.reserve(drone, hub, turn)
             for (hub1, t1), (hub2, t2) in zip(path, path[1:]):

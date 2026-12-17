@@ -145,7 +145,7 @@ def parse_metadata(metadata: str) -> dict[str, str]:
         metadata(str): data that needs to be treated
 
     Returns:
-        dict[str, str]: a dict containing all the metadatas of the config 
+        dict[str, str]: a dict containing all the metadatas of the config
                         file
     """
 
