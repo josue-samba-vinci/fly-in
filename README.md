@@ -161,21 +161,6 @@ With this approach, the subject's requirements follow naturally:
   `turn + 2`. It cannot stay on the connection, and the connection is free again on
   the turn the drone arrives.
 
-### Complexity
-
-Let *V* be the number of zones, *E* the number of connections, *D* the number of drones
-and *T* the time horizon (`limit`).
-
-- `shortest_path`: O((V + E) log V).
-- `find_path`, for one drone: at most V × T states, each pushing up to deg + 1 entries,
-  so O((V + E) · T · log(V · T)).
-- The whole schedule: D calls to `find_path`, so O(D · (V + E) · T · log(V · T)).
-- Memory: the reservation table holds one entry per zone or connection per turn for
-  each drone, so O(D × path length). Each `find_path` only keeps its own heap,
-  `visited` set and `previous` dictionary.
-
-Paths are not cached between drones: each drone is planned against the up-to-date
-reservation table, which is what lets later drones adapt to earlier ones.
 
 ### Results on the provided maps
 
